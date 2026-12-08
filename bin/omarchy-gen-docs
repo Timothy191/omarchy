@@ -1,0 +1,104 @@
+#!/bin/bash
+# omarchy:summary=Auto-generate GROUP_DESCRIPTIONS from bin/ command metadata
+# Auto-generate GROUP_DESCRIPTIONS from omarchy:group= metadata in bin/ commands
+# Output format: GROUP_DESCRIPTIONS[key]=value lines for easy sourcing
+
+found_groups=()
+found_summaries=()
+
+# Only process command scripts (files starting with omarchy- and executable)
+for cmd_file in bin/omarchy-*; do
+  [[ -f "$cmd_file" ]] || continue
+  [[ "$cmd_file" == *__pycache__* ]] && continue
+  [[ -x "$cmd_file" ]] || continue
+
+  # Extract omarchy:group= from the first 10 lines
+  group=$(head -10 "$cmd_file" 2>/dev/null | grep -o 'omarchy:group=[^"]*' | sed 's/omarchy:group=//' | tr -d '"')
+  [[ -z "$group" ]] && continue
+
+  # Track unique groups and their summary
+  if ! [[ " ${found_groups[*]} " =~ " $group " ]]; then
+    found_groups+=("$group")
+    # Extract omarchy:summary= if present
+    summary=$(head -10 "$cmd_file" 2>/dev/null | grep -o 'omarchy:summary=[^"]*' | sed 's/omarchy:summary=//' | tr -d '"')
+    if [[ -n "$summary" ]]; then
+      found_summaries+=("$summary")
+    else
+      # Generate generic summary based on group name
+      case "$group" in
+        agent) summary="AI coding agent usage data" ;;
+        ascii) summary="Text drawn as ASCII art" ;;
+        audio) summary="Audio input and output controls" ;;
+        bar) summary="Omarchy shell bar layout and settings" ;;
+        battery) summary="Battery status helpers" ;;
+        bluetooth) summary="Bluetooth device controls" ;;
+        branch) summary="Omarchy git branch management" ;;
+        branding) summary="About and screensaver branding" ;;
+        brightness) summary="Display and keyboard brightness" ;;
+        capture) summary="Screenshots and screen recording" ;;
+        channel) summary="Omarchy release channel management" ;;
+        clipboard) summary="Clipboard helpers" ;;
+        cmd) summary="Command and shortcut helpers" ;;
+        config) summary="System configuration helpers" ;;
+        crash) summary="Crash notification controls" ;;
+        debug) summary="Diagnostics and support logs" ;;
+        default) summary="Default application selection" ;;
+        dev) summary="Omarchy development tools" ;;
+        disk) summary="Disk performance helpers" ;;
+        display) summary="Display and text scaling" ;;
+        dns) summary="DNS resolver configuration" ;;
+        dots) summary="User configuration history and sync" ;;
+        drive) summary="Drive selection and encryption" ;;
+        file) summary="File selection helpers" ;;
+        font) summary="Font management" ;;
+        games) summary="Game launchers and helpers" ;;
+        hibernation) summary="Hibernation setup and removal" ;;
+        hook) summary="User hook runner" ;;
+        hw) summary="Hardware detection and controls" ;;
+        hyprland) summary="Hyprland window, monitor, and toggle controls" ;;
+        install) summary="Optional software installers" ;;
+        installed) summary="Installed optional service checks" ;;
+        launch) summary="Application launchers" ;;
+        menu) summary="Omarchy menu commands" ;;
+        migrate) summary="Migration runner" ;;
+        monitor) summary="Monitor status helpers" ;;
+        network) summary="Network status helpers" ;;
+        notification) summary="Notification helpers" ;;
+        mise) summary="Mise tool wrappers" ;;
+        openclaw) summary="OpenClaw agent platform setup" ;;
+        osd) summary="On-screen display status helpers" ;;
+        pkg) summary="Package management helpers" ;;
+        plugin) summary="Omarchy shell plugin and bar widget management" ;;
+        plymouth) summary="Plymouth boot theme management" ;;
+        power) summary="Power supply detection" ;;
+        powerprofiles) summary="Power profile management" ;;
+        refresh) summary="Reset config to defaults" ;;
+        reinstall) summary="Reinstall and reset workflows" ;;
+        reminder) summary="Desktop notification reminders" ;;
+        remove) summary="Removal workflows" ;;
+        restart) summary="Restart Omarchy components" ;;
+        setup) summary="Interactive setup wizards" ;;
+        shell) summary="Shell IPC and bar management" ;;
+        theme) summary="Theme management" ;;
+        toggle) summary="Toggle Omarchy features" ;;
+        transcode) summary="Image and video transcoding" ;;
+        tui) summary="Terminal UI launchers" ;;
+        update) summary="Omarchy and system updates" ;;
+        version) summary="Version and channel information" ;;
+        voxtype) summary="Voxtype dictation" ;;
+        weather) summary="Weather status" ;;
+        webapp) summary="Web app launchers" ;;
+        wifi) summary="Wi-Fi helpers" ;;
+        windows) summary="Windows VM management" ;;
+        *) summary="Omarchy $group commands" ;;
+      esac
+    fi
+  fi
+
+done
+
+# Sort groups alphabetically and output GROUP_DESCRIPTIONS assignments
+IFS=$'\n' sorted_groups=($(printf '%s\n' "${found_groups[@]}" | sort))
+for i in "${!sorted_groups[@]}"; do
+  printf 'GROUP_DESCRIPTIONS[%s]=%s\n' "${sorted_groups[$i]}" "${found_summaries[$i]}"
+done

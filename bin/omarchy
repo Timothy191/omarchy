@@ -915,7 +915,11 @@ resolve_route() {
   local prefix_count=0
   local route=""
   local key=""
+  local fallback_key=""
+  local fallback_count=0
+  local fallback_route=""
 
+  # Primary route inference: try progressively shorter prefixes
   for (( prefix_count = argc; prefix_count >= 1; prefix_count-- )); do
     route="omarchy $(join_words " " "${args[@]:0:prefix_count}")"
     key="${ROUTE_TO_KEY[$route]}"
@@ -927,6 +931,20 @@ resolve_route() {
       return 0
     fi
   done
+
+  # Fallback route inference: try with word boundaries
+  # If primary fails, try matching just the first word
+  if (( argc >= 1 )); then
+    first_word="${args[0]}"
+    fallback_route="omarchy $first_word"
+    fallback_key="${ROUTE_TO_KEY[$fallback_route]}"
+    if [[ -n $fallback_key ]]; then
+      RESOLVED_KEY="$fallback_key"
+      RESOLVED_COUNT=1
+      RESOLVED_ROUTE="$fallback_route"
+      return 0
+    fi
+  fi
 
   return 1
 }
